@@ -1,0 +1,7 @@
+# Probado con Python 3.11, 3.13 y 3.15
+alpaca-py>=0.45,<0.50
+streamlit>=1.69,<2
+plotly>=7,<8
+pandas>=3,<4
+pyarrow>=20
+pytest>=9,<10

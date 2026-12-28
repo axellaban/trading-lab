@@ -1,0 +1,21 @@
+# Claves: NUNCA subir
+.env
+
+# Entorno y caché
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Datos locales (se regeneran solos)
+datos/
+
+# Precios de bolsa: Alpaca los da para uso personal, no se pueden publicar. Los de cripto terminan en -USD
+historial/*
+!historial/*-USD.parquet
+
+# Sistema / IDE
+.DS_Store
+.vscode/
+.idea/

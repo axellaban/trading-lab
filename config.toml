@@ -1,0 +1,43 @@
+# Todo lo ajustable del sistema está acá. Guardá y reiniciá el bot para aplicar cambios.
+
+[cuenta]
+# Cada estrategia maneja su propia cuenta virtual. 7 x 10.000 = 70.000 USD ficticios
+# (la cuenta paper de Alpaca arranca con 100.000).
+capital_por_estrategia = 10000
+
+# De la más barata a la más cara de operar en Alpaca. Si hay varias señales a la vez, compra en este orden.
+# El número es lo que se pierde por lado, sin contar la comisión: la mitad de la diferencia entre el precio
+# de compra y el de venta (medida en 160 momentos del último año, el 27/12/2026). Lo usan el backtest y la demo.
+# AVAX, LTC y BCH quedaron afuera por caras: entre comisión y diferencia, ida y vuelta cuestan 1,2%.
+[monedas]
+"BTC/USD" = 0.0006
+"ETH/USD" = 0.0006
+"LINK/USD" = 0.0011
+"DOGE/USD" = 0.0019
+"SOL/USD" = 0.0022
+"XRP/USD" = 0.0022
+
+# Los ETF que usan las estrategias de bolsa. Alpaca no cobra comisión: el único costo es la diferencia entre el
+# precio de compra y el de venta. Acá va el DOBLE de lo que se midió el 28/12/2026, para no hacerse ilusiones.
+[etf]
+"SPY" = 0.0001      # S&P 500: las 500 empresas más grandes de Estados Unidos
+"QQQ" = 0.0001      # Nasdaq 100: las tecnológicas grandes
+"IWM" = 0.0001      # Russell 2000: empresas chicas
+"DIA" = 0.0001      # Dow Jones: 30 empresas tradicionales
+"SMH" = 0.00024     # fabricantes de chips
+"TQQQ" = 0.00017    # se mueve el triple que el Nasdaq en el día
+"SQQQ" = 0.00022    # el triple, pero al revés: gana cuando el Nasdaq baja
+"IBIT" = 0.00025    # Bitcoin
+
+[riesgo]
+riesgo_por_operacion = 0.01      # si salta el stop, se pierde como máximo ~1% de la cuenta virtual (solo en cripto)
+max_posiciones = 5               # posiciones abiertas a la vez, por estrategia (solo en cripto)
+max_spread = 0.006               # no compra si la diferencia compra/venta supera 0,6%
+perdida_diaria_max = 0.05        # si una estrategia pierde 5% en el día, no compra más hasta mañana
+
+[costos]
+# Comisión de Alpaca cripto para órdenes a mercado, nivel inicial: 0,25% por lado.
+comision = 0.0025
+
+[bot]
+segundos_entre_ciclos = 10

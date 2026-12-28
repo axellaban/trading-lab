@@ -1,0 +1,4 @@
+# Los mismos archivos en Windows, Mac y Linux
+* text=auto eol=lf
+*.parquet binary
+*.png binary

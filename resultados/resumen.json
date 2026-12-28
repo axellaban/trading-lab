@@ -1,0 +1,438 @@
+{
+  "fuente": "cripto, Binance (pares contra USDT, velas de 15 minutos); ETF, Alpaca (todas las bolsas, velas de media hora)",
+  "capital": 10000.0,
+  "costo_por_lado": {
+    "BTC/USD": 0.0031,
+    "ETH/USD": 0.0031,
+    "LINK/USD": 0.0036,
+    "DOGE/USD": 0.0044,
+    "SOL/USD": 0.0047,
+    "XRP/USD": 0.0047,
+    "SPY": 0.0001,
+    "QQQ": 0.0001,
+    "IWM": 0.0001,
+    "DIA": 0.0001,
+    "SMH": 0.00024,
+    "TQQQ": 0.00017,
+    "SQQQ": 0.00022,
+    "IBIT": 0.00025
+  },
+  "periodos": {
+    "2017-2021": {
+      "nombre": "Nov 2017 a feb 2021",
+      "desde": "2017-11-01",
+      "hasta": "2021-02-15",
+      "examen": [
+        "cripto"
+      ]
+    },
+    "2021-2023": {
+      "nombre": "Feb 2021 a dic 2023",
+      "desde": "2021-02-15",
+      "hasta": "2024-01-01",
+      "examen": []
+    },
+    "2024-2025": {
+      "nombre": "Ene 2024 a jun 2025",
+      "desde": "2024-01-01",
+      "hasta": "2025-07-01",
+      "examen": [
+        "bolsa"
+      ]
+    },
+    "2025-2026": {
+      "nombre": "Jul 2025 a dic 2026",
+      "desde": "2025-07-01",
+      "hasta": "2026-12-26",
+      "examen": [
+        "cripto",
+        "bolsa"
+      ]
+    }
+  },
+  "mercados": {
+    "cierre_debil": "bolsa",
+    "zona_ruido": "bolsa",
+    "noche_btc": "bolsa",
+    "cruce_ema": "cripto",
+    "tres_emas": "cripto",
+    "respiro_rsi": "cripto",
+    "panico_dia": "cripto"
+  },
+  "estrategias": {
+    "cierre_debil": {
+      "2017-2021": {
+        "operaciones": 498,
+        "retorno": 0.9157090212365877,
+        "caida_max": -0.11343953776085836,
+        "acierto": 0.7068273092369478,
+        "neto_por_operacion": 0.006701710112494071,
+        "factor_ganancia": 2.315898725433809,
+        "horas": 109.38152610441767,
+        "confianza": 3.9301106410012023
+      },
+      "2021-2023": {
+        "operaciones": 496,
+        "retorno": 0.5170928223971945,
+        "caida_max": -0.14097425221102855,
+        "acierto": 0.6290322580645161,
+        "neto_por_operacion": 0.004334210182400979,
+        "factor_ganancia": 1.6234560562102915,
+        "horas": 108.16246639784946,
+        "confianza": 2.4190236974970496
+      },
+      "2024-2025": {
+        "operaciones": 202,
+        "retorno": 0.155272995734129,
+        "caida_max": -0.10860186738154498,
+        "acierto": 0.6831683168316832,
+        "neto_por_operacion": 0.003711839310504404,
+        "factor_ganancia": 1.5406703870249592,
+        "horas": 129.37623762376236,
+        "confianza": 1.626046634528434
+      },
+      "2025-2026": {
+        "operaciones": 204,
+        "retorno": 0.14174120243638932,
+        "caida_max": -0.10130795200881715,
+        "acierto": 0.6127450980392157,
+        "neto_por_operacion": 0.003355894033785771,
+        "factor_ganancia": 1.6078997949488538,
+        "horas": 123.16217320261437,
+        "confianza": 1.7144619064992908
+      }
+    },
+    "zona_ruido": {
+      "2017-2021": {
+        "operaciones": 682,
+        "retorno": 0.8250843484252681,
+        "caida_max": -0.09279437987238681,
+        "acierto": 0.38563049853372433,
+        "neto_por_operacion": 0.0017599477256571565,
+        "factor_ganancia": 1.3791275296926948,
+        "horas": 1.9053030303030303,
+        "confianza": 2.5804744605810934
+      },
+      "2021-2023": {
+        "operaciones": 659,
+        "retorno": 0.6643068518511122,
+        "caida_max": -0.0760631487773723,
+        "acierto": 0.4339908952959029,
+        "neto_por_operacion": 0.0015814627121324798,
+        "factor_ganancia": 1.3103901234950825,
+        "horas": 1.9276681841173495,
+        "confianza": 2.425124067201247
+      },
+      "2024-2025": {
+        "operaciones": 308,
+        "retorno": 0.34223725670539706,
+        "caida_max": -0.06456701941819432,
+        "acierto": 0.39935064935064934,
+        "neto_por_operacion": 0.0017442996652634148,
+        "factor_ganancia": 1.389170351424711,
+        "horas": 1.9675324675324677,
+        "confianza": 1.5699981284967799
+      },
+      "2025-2026": {
+        "operaciones": 310,
+        "retorno": 0.12384714767575278,
+        "caida_max": -0.10064493848383416,
+        "acierto": 0.4032258064516129,
+        "neto_por_operacion": 0.0008363653012928027,
+        "factor_ganancia": 1.183327321173464,
+        "horas": 2.024462365591398,
+        "confianza": 0.9958233388596281
+      }
+    },
+    "noche_btc": {
+      "2017-2021": {
+        "operaciones": 0,
+        "retorno": 0.0,
+        "caida_max": 0.0,
+        "acierto": NaN,
+        "neto_por_operacion": NaN,
+        "factor_ganancia": NaN,
+        "horas": NaN,
+        "confianza": NaN
+      },
+      "2021-2023": {
+        "operaciones": 0,
+        "retorno": 0.0,
+        "caida_max": 0.0,
+        "acierto": NaN,
+        "neto_por_operacion": NaN,
+        "factor_ganancia": NaN,
+        "horas": NaN,
+        "confianza": NaN
+      },
+      "2024-2025": {
+        "operaciones": 224,
+        "retorno": 0.36225543312937614,
+        "caida_max": -0.08050898644364046,
+        "acierto": 0.5267857142857143,
+        "neto_por_operacion": 0.002836745271379895,
+        "factor_ganancia": 1.4090142552261784,
+        "horas": 28.860119047619047,
+        "confianza": 1.9176486930266459
+      },
+      "2025-2026": {
+        "operaciones": 146,
+        "retorno": -0.01744161471043515,
+        "caida_max": -0.10477358836997974,
+        "acierto": 0.5,
+        "neto_por_operacion": -0.0001686893741490617,
+        "factor_ganancia": 0.9741441755046433,
+        "horas": 27.960045662100455,
+        "confianza": -0.11971581329880514
+      }
+    },
+    "cruce_ema": {
+      "2017-2021": {
+        "operaciones": 175,
+        "retorno": 1.986476587909522,
+        "caida_max": -0.2656011116645449,
+        "acierto": 0.3657142857142857,
+        "neto_por_operacion": 0.06801165192856747,
+        "factor_ganancia": 2.6955277682153445,
+        "horas": 204.69714285714286,
+        "confianza": 2.9180031687556856
+      },
+      "2021-2023": {
+        "operaciones": 186,
+        "retorno": 0.22373719249611246,
+        "caida_max": -0.35690387815796043,
+        "acierto": 0.3064516129032258,
+        "neto_por_operacion": 0.01596467590630737,
+        "factor_ganancia": 1.3502160647711665,
+        "horas": 168.92473118279568,
+        "confianza": 0.9850043399702516
+      },
+      "2024-2025": {
+        "operaciones": 138,
+        "retorno": 0.8143471163223204,
+        "caida_max": -0.2607928049319639,
+        "acierto": 0.34057971014492755,
+        "neto_por_operacion": 0.04048712348310336,
+        "factor_ganancia": 2.0840267469274365,
+        "horas": 184.68115942028984,
+        "confianza": 1.1946821260512852
+      },
+      "2025-2026": {
+        "operaciones": 79,
+        "retorno": 0.030994463394506955,
+        "caida_max": -0.23995783879260046,
+        "acierto": 0.3037974683544304,
+        "neto_por_operacion": 0.0022792566186345554,
+        "factor_ganancia": 1.0674408887678604,
+        "horas": 149.8227848101266,
+        "confianza": 0.1270828599852942
+      }
+    },
+    "tres_emas": {
+      "2017-2021": {
+        "operaciones": 174,
+        "retorno": 1.6280721859907143,
+        "caida_max": -0.1272853151696074,
+        "acierto": 0.40804597701149425,
+        "neto_por_operacion": 0.058126596057251324,
+        "factor_ganancia": 2.2810135516457315,
+        "horas": 204.7816091954023,
+        "confianza": 2.872878548282686
+      },
+      "2021-2023": {
+        "operaciones": 191,
+        "retorno": 0.7008088224318234,
+        "caida_max": -0.2111183098373015,
+        "acierto": 0.3612565445026178,
+        "neto_por_operacion": 0.03953673549786575,
+        "factor_ganancia": 1.8555243521919087,
+        "horas": 194.71204188481676,
+        "confianza": 1.6590191803758683
+      },
+      "2024-2025": {
+        "operaciones": 123,
+        "retorno": 0.36890991637838044,
+        "caida_max": -0.2089814124591477,
+        "acierto": 0.3089430894308943,
+        "neto_por_operacion": 0.032801987850559836,
+        "factor_ganancia": 1.8686057654212562,
+        "horas": 186.7479674796748,
+        "confianza": 1.076675554554696
+      },
+      "2025-2026": {
+        "operaciones": 80,
+        "retorno": -0.08523686832937438,
+        "caida_max": -0.34668126718465186,
+        "acierto": 0.3,
+        "neto_por_operacion": -0.004211130792541531,
+        "factor_ganancia": 0.8663797386959187,
+        "horas": 162.7,
+        "confianza": -0.3610117879841101
+      }
+    },
+    "respiro_rsi": {
+      "2017-2021": {
+        "operaciones": 197,
+        "retorno": 1.8708817799279887,
+        "caida_max": -0.16075438511305395,
+        "acierto": 0.40609137055837563,
+        "neto_por_operacion": 0.06343616620573642,
+        "factor_ganancia": 2.5672681795890653,
+        "horas": 210.81218274111674,
+        "confianza": 2.9666779967237367
+      },
+      "2021-2023": {
+        "operaciones": 196,
+        "retorno": 1.1928954285277116,
+        "caida_max": -0.17372325520156973,
+        "acierto": 0.413265306122449,
+        "neto_por_operacion": 0.048952991781041094,
+        "factor_ganancia": 2.3709416320281544,
+        "horas": 220.2857142857143,
+        "confianza": 2.1344383726891456
+      },
+      "2024-2025": {
+        "operaciones": 147,
+        "retorno": 0.4252220458178586,
+        "caida_max": -0.30855642304375663,
+        "acierto": 0.3401360544217687,
+        "neto_por_operacion": 0.03120637667284556,
+        "factor_ganancia": 1.8185479576208927,
+        "horas": 173.8095238095238,
+        "confianza": 1.0460234011587757
+      },
+      "2025-2026": {
+        "operaciones": 93,
+        "retorno": -0.03039406619527585,
+        "caida_max": -0.2881986584326358,
+        "acierto": 0.3333333333333333,
+        "neto_por_operacion": -0.0024709058460618575,
+        "factor_ganancia": 0.9165236430213958,
+        "horas": 170.79569892473117,
+        "confianza": -0.17704308928802398
+      }
+    },
+    "panico_dia": {
+      "2017-2021": {
+        "operaciones": 95,
+        "retorno": 0.07373387637244044,
+        "caida_max": -0.0490967758295453,
+        "acierto": 0.6947368421052632,
+        "neto_por_operacion": 0.023782348823920933,
+        "factor_ganancia": 1.7853650157848868,
+        "horas": 22.557894736842105,
+        "confianza": 1.1574019922137306
+      },
+      "2021-2023": {
+        "operaciones": 95,
+        "retorno": 0.015902207941399293,
+        "caida_max": -0.09002979903169728,
+        "acierto": 0.5684210526315789,
+        "neto_por_operacion": 0.011447681345940994,
+        "factor_ganancia": 1.2207256012041507,
+        "horas": 21.968421052631577,
+        "confianza": 0.4344577006137479
+      },
+      "2024-2025": {
+        "operaciones": 34,
+        "retorno": 0.13072488631112522,
+        "caida_max": -0.003387653996867801,
+        "acierto": 0.8235294117647058,
+        "neto_por_operacion": 0.07504179902288859,
+        "factor_ganancia": 9.226531780309484,
+        "horas": 23.441176470588236,
+        "confianza": 2.1783695346347307
+      },
+      "2025-2026": {
+        "operaciones": 13,
+        "retorno": 0.010899316272376502,
+        "caida_max": -0.011317515099012798,
+        "acierto": 0.46153846153846156,
+        "neto_por_operacion": 0.014595926529650418,
+        "factor_ganancia": 1.753819628077753,
+        "horas": 24.0,
+        "confianza": 0.5459064570388615
+      }
+    }
+  },
+  "total": {
+    "2017-2021": {
+      "operaciones": 1821,
+      "retorno": 1.0428511142660741,
+      "caida_max": -0.07433391022320845,
+      "acierto": 0.49203734211971445,
+      "neto_por_operacion": 0.022685365550348068,
+      "factor_ganancia": 2.3127786690170185,
+      "horas": 93.84866373787297,
+      "confianza": 5.199277766347912
+    },
+    "2021-2023": {
+      "operaciones": 1823,
+      "retorno": 0.47353476080647905,
+      "caida_max": -0.07743164941663794,
+      "acierto": 0.4712013165112452,
+      "neto_por_operacion": 0.013381905920669318,
+      "factor_ganancia": 1.676945793372226,
+      "horas": 92.59019016273541,
+      "confianza": 2.547840109794626
+    },
+    "2024-2025": {
+      "operaciones": 1176,
+      "retorno": 0.3712718512858195,
+      "caida_max": -0.0918708110982267,
+      "acierto": 0.4608843537414966,
+      "neto_por_operacion": 0.0158869837265185,
+      "factor_ganancia": 1.9325543216102192,
+      "horas": 91.84325396825396,
+      "confianza": 2.278414956953308
+    },
+    "2025-2026": {
+      "operaciones": 925,
+      "retorno": 0.024915654363419915,
+      "caida_max": -0.12492925364292173,
+      "acierto": 0.4410810810810811,
+      "neto_por_operacion": 0.0007809411765814198,
+      "factor_ganancia": 1.0618009542879105,
+      "horas": 76.63009009009009,
+      "confianza": 0.274002966402879
+    }
+  },
+  "referencias": {
+    "BTC/USD": {
+      "2017-2021": {
+        "retorno": 6.516291050982516,
+        "caida_max": -0.8318705382165156
+      },
+      "2021-2023": {
+        "retorno": -0.12956972844939263,
+        "caida_max": -0.7662925360967204
+      },
+      "2024-2025": {
+        "retorno": 1.5339979432026838,
+        "caida_max": -0.28095275212162385
+      },
+      "2025-2026": {
+        "retorno": -0.5342160397796475,
+        "caida_max": -0.6544263131793832
+      }
+    },
+    "SPY": {
+      "2017-2021": {
+        "retorno": 0.6163723514659474,
+        "caida_max": -0.3384214210700083
+      },
+      "2021-2023": {
+        "retorno": 0.26550260100656153,
+        "caida_max": -0.24506644780281495
+      },
+      "2024-2025": {
+        "retorno": 0.3243892177030827,
+        "caida_max": -0.18709418817667556
+      },
+      "2025-2026": {
+        "retorno": 0.21810752750821094,
+        "caida_max": -0.11628745349921232
+      }
+    }
+  }
+}
