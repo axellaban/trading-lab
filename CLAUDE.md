@@ -58,6 +58,7 @@ El backtest y el bot usan las mismas funciones (`prepare`, `strategies.py`, `ris
 - Alpaca cripto: solo compra (no hay venta en corto), órdenes a mercado, límite y stop-límite, 0,25% de comisión por lado a mercado (la descuenta en la moneda comprada). Sumando la diferencia entre compra y venta, ida y vuelta cuesta 0,6% en BTC y ETH y 0,9% en SOL y XRP. Está medido moneda por moneda en `config.toml`: antes de sumar una, medila.
 - Alpaca rechaza una compra si hay una venta esperando en la misma moneda. Por eso el bot retira los stops de respaldo, compra y los vuelve a poner.
 - ETF: sin comisión; el costo es la diferencia entre compra y venta, y en `config.toml` va el doble de lo medido. Alpaca acepta fracciones solo en órdenes del día, así que el stop de respaldo cubre las acciones enteras. Con la bolsa cerrada las órdenes quedan en espera: el bot no manda ninguna hasta que abre.
+- El simulador de Alpaca se satura cuando abre la bolsa: a los 6 minutos de abrir, una orden de ETF tardó más de uno en ejecutarse; a los 11, entre 1 y 8 segundos (medido el 28/12/2026). Por eso una orden espera hasta 5 minutos (`ORDER_TTL`): cancelarla y mandar otra la pone al final de la fila. Las de menos de una acción salen al instante.
 - Datos de ETF: gratis se ven todas las bolsas hasta hace 15 minutos; lo más nuevo sale de una sola (IEX).
 - Un error de conexión significa "no sé", nunca "la posición está cerrada".
 - Las velas de Alpaca traen subas falsas por cotizaciones rotas. `without_spikes` las saca al bajarlas; no la quites.

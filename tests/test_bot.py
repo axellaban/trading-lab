@@ -234,7 +234,7 @@ def test_lo_que_no_compro_el_bot_no_se_toca(mundo):
 def test_compra_a_medias(mundo):
     mundo.alpaca.partial = 0.4
     mundo.senal("SOL/USD")
-    mundo.ciclo(12)
+    mundo.ciclo(33)  # a los cinco minutos cancela lo que falta
     (p,) = mundo.posiciones()
     assert p["status"] == "abierta" and p["cost"] == pytest.approx(800, rel=1e-2)  # se queda con lo que consiguió
 
@@ -242,9 +242,58 @@ def test_compra_a_medias(mundo):
 def test_venta_a_medias(mundo):
     p = mundo.comprar()
     mundo.now, mundo.alpaca.partial = START + timedelta(hours=4), 0.4
-    mundo.ciclo(90)  # vende 40%, cancela el resto al minuto, vuelve a vender...
+    mundo.ciclo(130, segundos=30)  # vende 40%, a los cinco minutos cancela el resto, vuelve a vender...
     assert mundo.posiciones()[0]["status"] == "cerrada"
     assert mundo.alpaca.held.get("SOL/USD", 0) < p["qty"] * 0.011
+
+
+def test_espera_a_un_alpaca_lento(mundo):
+    """El simulador de Alpaca puede tardar minutos. Cancelar y mandar otra orden la pondría al final de la fila."""
+    mundo.alpaca.partial = 0
+    mundo.senal("SOL/USD")
+    mundo.ciclo(24)  # cuatro minutos
+    assert mundo.posiciones()[0]["status"] == "comprando"
+    mundo.alpaca.finish()
+    mundo.ciclo(2)
+    (p,) = mundo.posiciones(status="abierta")
+    mundo.alpaca.partial = 0
+    mundo.alpaca.set_price("SOL/USD", p["stop"] * 0.999)
+    mundo.ciclo(24)
+    assert mundo.posiciones()[0]["status"] == "vendiendo"
+    mundo.alpaca.finish()
+    mundo.ciclo(2)
+    assert mundo.posiciones()[0]["status"] == "cerrada" and mundo.alpaca.held == {}
+    assert len(mundo.ordenes("buy")) == len(mundo.ordenes("sell")) == 1
+
+
+def test_una_compra_que_no_sale_se_abandona(mundo):
+    mundo.alpaca.partial = 0
+    mundo.senal("SOL/USD")
+    mundo.ciclo(33)  # cinco minutos y medio
+    assert mundo.posiciones()[0]["status"] == "cancelada" and mundo.esperando() == []
+
+
+@pytest.mark.parametrize("primero", ["vende", "compra"])
+def test_no_cruza_sus_propias_ordenes(mundo, primero):
+    """Una estrategia compra lo que otra está vendiendo. Alpaca rechazaría la segunda orden, así que espera su turno."""
+    stop = mundo.comprar("SOL/USD", REBOTE)["stop"]
+    mundo.alpaca.partial = 0
+    if primero == "vende":
+        mundo.now = START + timedelta(minutes=119)
+        mundo.alpaca.set_price("SOL/USD", stop * 0.999)
+        mundo.ciclo(3)
+    mundo.now = START + timedelta(hours=2)
+    mundo.senal("SOL/USD", CRUCE)
+    mundo.ciclo(3)
+    if primero == "compra":
+        mundo.alpaca.set_price("SOL/USD", stop * 0.999)
+        mundo.ciclo(3)
+    assert len([o for o in mundo.esperando() if o["type"] == "market"]) == 1
+    mundo.alpaca.finish()
+    mundo.ciclo(4)
+    assert mundo.posiciones(strategy=REBOTE.key)[0]["status"] == "cerrada"
+    assert mundo.posiciones(strategy=CRUCE.key)[0]["status"] == "abierta"
+    assert not any("rechazó" in t for t in mundo.dicho())
 
 
 def test_reiniciar_no_repite_la_senal(mundo):

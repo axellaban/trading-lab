@@ -26,7 +26,9 @@ from .text import num, pct, price
 logger = logging.getLogger("lab")
 
 SIGNAL_TTL = timedelta(minutes=5)  # una señal más vieja que esto ya no se compra
-ORDER_TTL = timedelta(seconds=60)  # una orden a mercado que no termina en este tiempo se cancela
+# Una orden a mercado que no termina en este tiempo se cancela. Va holgado a propósito: el simulador de Alpaca se satura cuando
+# abre la bolsa y puede tardar minutos, y cancelar para mandar otra la pone al final de la fila.
+ORDER_TTL = timedelta(minutes=5)
 QUOTE_TTL = timedelta(minutes=5)  # un precio más viejo que esto no sirve para decidir
 BROKEN = 0.03  # con más de 3% entre compra y venta, el punto medio no dice cuánto vale la moneda
 COMMAND_TTL = timedelta(minutes=10)  # un botón apretado hace más que esto ya no se cumple
@@ -155,8 +157,11 @@ class Engine:
 
     def _send(self, client_id: str, now: datetime) -> None:
         o = self.store.one("SELECT * FROM orders WHERE client_id = ?", client_id)
+        # Alpaca rechaza una compra si hay una venta propia esperando en lo mismo, y al revés. Sale en el próximo ciclo.
+        if o["kind"] != "paracaidas" and self._crossed(o, now):
+            return
         if o["kind"] == "compra" and self._lift_guards(o["symbol"], now):
-            return  # Alpaca prohíbe comprar con una venta esperando en la misma moneda: sale en el próximo ciclo
+            return
         try:
             if o["kind"] == "paracaidas":
                 step = self.broker.rules(o["symbol"]).price_step
@@ -172,6 +177,12 @@ class Engine:
         else:
             self.store.update("orders", client_id, status="enviada", updated_at=iso(now))
         # Con cualquier otro BrokerError queda como 'nueva': no sabemos si llegó, y _sync_orders lo averigua.
+
+    def _crossed(self, o: sqlite3.Row, now: datetime) -> bool:
+        """¿Otra estrategia tiene en marcha la orden contraria?"""
+        opposite = "venta" if o["kind"] == "compra" else "compra"
+        going = self.store.rows("SELECT * FROM orders WHERE symbol = ? AND kind = ? AND status = 'enviada'", o["symbol"], opposite)
+        return any(self._refresh(other, now) == "enviada" for other in going)
 
     def _sync_orders(self, now: datetime) -> None:
         """Le pregunta al broker por cada orden que no terminó."""

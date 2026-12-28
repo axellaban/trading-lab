@@ -88,6 +88,14 @@ class FakeAlpaca:
         if ("/" in o["symbol"] or self.is_open()) and float(o["limit_price"]) <= price <= float(o["stop_price"]):
             self._fill(o, 1.0, price)
 
+    def finish(self) -> None:
+        """Alpaca se destraba: se ejecuta todo lo que esperaba."""
+        with self.lock:
+            self.partial = 1.0
+            for o in list(self.orders.values()):
+                if o["status"] in OPEN and o["type"] == "market":
+                    self._market(o)
+
     def _market(self, o: dict) -> None:
         if self.partial > 0:
             half = self.spread / 2 * (1 if o["side"] == "buy" else -1)
@@ -111,7 +119,8 @@ class FakeAlpaca:
             return 422, {"code": 42210000, "message": "fractional orders must be DAY orders"}
         if side == "sell" and qty > self.held.get(symbol, 0.0) - self.reserved(symbol) + 1e-9:
             return 403, {"code": 40310000, "message": f"insufficient balance for {symbol} (requested: {qty})"}
-        if side == "buy" and self.reserved(symbol) > 0:
+        buying = any(o["symbol"] == symbol and o["side"] == "buy" and o["status"] in OPEN for o in self.orders.values())
+        if (side == "buy" and self.reserved(symbol) > 0) or (side == "sell" and buying):
             return 403, {"code": 40310000, "message": "potential wash trade detected. use complex orders"}
         o = {
             "id": str(uuid.uuid4()), "client_order_id": body["client_order_id"], "symbol": symbol, "side": side, "qty": str(qty),
