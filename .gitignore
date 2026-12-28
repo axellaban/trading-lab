@@ -1,5 +1,6 @@
 # Claves: NUNCA subir
 .env
+claves*.txt
 
 # Entorno y caché
 .venv/
