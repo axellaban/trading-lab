@@ -15,7 +15,7 @@ from ..history import load_history
 from ..indicators import HOURS
 from ..strategies import BY_KEY, Strategy, dip_in_uptrend, ema_cross, rebound, rsi_pullback, triple_ema_pullback
 from ..text import num, pct
-from . import look
+from . import ayuda, look
 from .estrategias import TIMEFRAMES
 
 # Los años para probar ideas. Los otros dos períodos no se tocan acá: si se usan para elegir, dejan de ser un examen
@@ -106,19 +106,23 @@ def reading(result: dict[str, dict]) -> str:
 
 def page() -> None:
     cfg = load_config()
-    st.write("Cambiá las perillas, probá la idea contra cuatro años y medio de mercado real y mirá si le gana a la original.")
+    look.heading("Laboratorio", "Cambiá las perillas, probá la idea contra cuatro años y medio de mercado real y mirá si le gana a la original.")
+    ayuda.words()
     name = st.selectbox("Tipo de estrategia", [n for n, f in FAMILIES.items() if f.original in BY_KEY])
     family = FAMILIES[name]
     base = BY_KEY[family.original]
+    st.caption(base.idea)
     with st.form(f"perillas-{family.original}"):
+        st.markdown("**Cuándo compra**")
         columns = st.columns(len(family.knobs) + 1)
         values = [c.number_input(k.label, k.low, k.high, k.default) for c, k in zip(columns, family.knobs)]
         frame = columns[-1].selectbox("Velas de", list(HOURS), index=list(HOURS).index(base.timeframe), format_func=TIMEFRAMES.get)
+        climate = st.toggle("Comprar solo con BTC en suba", value=True) if family.has_climate else True
+        st.markdown("**Cuándo vende**")
         a, b, c = st.columns(3)
         stop = a.number_input("Stop (en ATR)", 1.0, 15.0, float(base.stop_atr), 0.5, "%.1f", help="Más chico corta antes, pero salta más seguido.")
-        trail = b.number_input("Stop que sube (en ATR, 0 = fijo)", 0.0, 20.0, float(base.trail_atr or 0), 0.5, "%.1f")
+        trail = b.number_input("Stop que sube (en ATR, 0 = fijo)", 0.0, 20.0, float(base.trail_atr or 0), 0.5, "%.1f", help="Sigue al precio cuando sube y nunca baja: protege parte de lo ganado.")
         hours = c.number_input("Vende a las (horas, 0 = sin límite)", 0, 720, int(base.max_hours or 0))
-        climate = st.toggle("Comprar solo con BTC en suba", value=True) if family.has_climate else True
         costs = st.toggle("Pagar comisiones", value=True, help="Apagalo para ver cuánto cambia todo. En la realidad se pagan siempre.")
         submitted = st.form_submit_button("Probar", type="primary", icon=":material/science:")
 

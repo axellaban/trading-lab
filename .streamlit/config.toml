@@ -11,6 +11,8 @@ toolbarMode = "minimal"
 [theme]
 baseRadius = "8px"
 showSidebarBorder = true
+paddingTop = "1.5rem"
+headingFontSizes = ["2rem", "1.75rem", "1.35rem"]
 
 [theme.light]
 primaryColor = "#257de0"

@@ -36,6 +36,17 @@ def local_index(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
     return index.tz_convert(datetime.now().astimezone().tzinfo).tz_localize(None)
 
 
+def heading(title: str, line: str) -> None:
+    """El título de una página y, en una línea, para qué sirve."""
+    st.title(title, anchor=False)
+    st.caption(line)
+
+
+def demo_notice(mode: str) -> None:
+    if mode == "demo":
+        st.info("Esto es la **demo**: el bot reviviendo mercado del pasado. Nada de lo que ves acá está pasando ahora.", icon=":material/history:")
+
+
 # ------------------------------------------------------------------ gráficos
 
 
@@ -72,7 +83,8 @@ def lines(curves: dict[str, pd.Series], height: int = 280, suffix: str = "", qui
             hovertemplate=f"%{{y:+,.{1 if suffix else 0}f}}{suffix or ' USD'}",
         )  # fmt: skip
     fig.update_layout(showlegend=len(curves) > 1, margin_t=28 if len(curves) > 1 else 8, yaxis={"ticksuffix": suffix, "tickformat": ",.0f"})
-    fig.update_xaxes(hoverformat="%d/%m/%Y %H:%M", tickformat="%d/%m\n%Y", nticks=8)
+    span = max((s.index[-1] - s.index[0] for s in curves.values() if len(s)), default=pd.Timedelta(0))
+    fig.update_xaxes(hoverformat="%d/%m/%Y %H:%M", tickformat="%d/%m\n%Y" if span > pd.Timedelta(days=8) else "%H:%M\n%d/%m", nticks=8)
     return fig
 
 
