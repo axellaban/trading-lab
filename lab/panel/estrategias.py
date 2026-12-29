@@ -12,9 +12,8 @@ from ..indicators import HOURS, ema
 from ..sessions import trading_day
 from ..strategies import STRATEGIES, Check, DayView, Strategy, View
 from ..text import num, pct, price
-from . import data, look
+from . import ayuda, data, look
 from .examenes import exams_of
-from .vivo import demo_notice
 
 TIMEFRAMES = {"15min": "15 minutos", "1h": "1 hora", "2h": "2 horas", "4h": "4 horas", "bolsa": "media hora", "día": "un día"}
 # Días que se muestran -> velas con las que se dibujan
@@ -28,10 +27,12 @@ INVERSE = ("SQQQ",)  # ganan cuando el mercado baja
 
 def page() -> None:
     mode, cfg = st.session_state["mode"], load_config()
-    demo_notice(mode)
+    look.heading("Estrategias", "Qué espera cada una para comprar, sus reglas y dónde compró y vendió.")
+    look.demo_notice(mode)
     a, b, c = st.columns([2, 1, 1])
-    first = next((i for i, s in enumerate(STRATEGIES) if s.emas), 0)  # abre en la primera de medias móviles
-    strategy = a.selectbox("Estrategia", STRATEGIES, index=first, format_func=lambda s: f"{s.name} · {s.market}, {s.style.lower()}")
+    # Abre en la que se eligió en "En vivo" o, si no, en la primera de medias móviles
+    st.session_state.setdefault("estrategia", next((s for s in STRATEGIES if s.emas), STRATEGIES[0]))
+    strategy = a.selectbox("Estrategia", STRATEGIES, key="estrategia", format_func=lambda s: f"{s.name} · {s.market}, {s.style.lower()}")
     with data.ledger(mode) as db:
         trades, held = data.closed_trades(db, strategy.key), data.open_positions(db, cfg)
         checks, seen_at = data.watch(db, strategy.key)
@@ -51,10 +52,11 @@ def page() -> None:
     wide = next((i for i, d in enumerate(zooms) if d >= enough and state.now - last < timedelta(days=d)), len(zooms) - 1)
     days = c.selectbox("Período", list(zooms), index=wide, format_func=lambda d: f"Últimos {d} días", key=f"dias-{mode}-{strategy.key}")
 
+    _idea(strategy)
+    _waiting(checks, seen_at)
     _rules(strategy)
     draw = _etf_chart if strategy.session else _coin_chart
     draw(mode, strategy, symbol, days, trades, held, state.now)
-    _waiting(checks, seen_at)
     _trades(trades)
 
 
@@ -88,6 +90,30 @@ def entrance(s: Strategy) -> str:
     if s.session.at_close:
         return "5 minutos antes de que cierre la bolsa, si se cumple esto:"
     return "si al terminar cada media hora de bolsa se cumple todo esto:"
+
+
+def rhythm(s: Strategy) -> str:
+    """Cada cuánto decide, en palabras."""
+    if not s.session:
+        return f"Decide cada {TIMEFRAMES[s.timeframe].removeprefix('1 ')}, todos los días."
+    if s.session.at_close:
+        return "Decide una vez por día, 5 minutos antes de que cierre la bolsa."
+    return "Decide cada media hora, con la bolsa abierta."
+
+
+def closest(checks: pd.DataFrame) -> str:
+    """Qué tan cerca está de comprar, en una frase. Vacío si el bot todavía no miró nada."""
+    if checks.empty:
+        return ""
+    best = checks[checks["Cumple"] == checks["Cumple"].max()]
+    first = best.iloc[0]
+    total, met = len(first["checks"]), first["Cumple"]
+    if met == total:
+        return f"{first['Activo']} cumple todas las condiciones."
+    if len(best) > 1:
+        return f"Los más cerca de una compra son {', '.join(best['Activo'].iloc[:-1])} y {best['Activo'].iloc[-1]}: cumplen {met} de {total} condiciones."
+    missing = "; ".join(c["que"] for c in first["checks"] if not c["ok"])
+    return f"El más cerca de una compra es {first['Activo']}: cumple {met} de {total} condiciones. Le falta: {missing}."
 
 
 def exits(s: Strategy) -> list[str]:
@@ -131,10 +157,17 @@ def record(strategy: Strategy) -> str:
     return f"En sus exámenes: {' y '.join(marks)}."
 
 
-def _rules(strategy: Strategy) -> None:
+def _idea(strategy: Strategy) -> None:
     st.write(strategy.idea)
     if exams := record(strategy):
         st.caption(exams)
+
+
+def _rules(strategy: Strategy) -> None:
+    title = st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute")
+    title.subheader("Sus reglas")
+    with title:
+        ayuda.words()
     left, right = st.columns(2)
     with left.container(border=True, height="stretch"):
         st.markdown(f"**Compra** {entrance(strategy)}")
@@ -238,6 +271,7 @@ def _waiting(checks: pd.DataFrame, seen_at: datetime | None) -> None:
     if checks.empty:
         return
     st.subheader("Qué está esperando", help="Compra cuando se cumplen todas las condiciones de un activo a la hora de decidir.")
+    st.write(closest(checks))
 
     def shown(c: dict) -> str:
         return f"{'✓' if c['ok'] else '✗'}  {c['valor']}"

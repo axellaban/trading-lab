@@ -4,7 +4,7 @@ import streamlit as st
 
 from lab.bootstrap import COMMAND
 from lab.config import load_config
-from lab.panel import bitacora, data, estrategias, examenes, laboratorio, vivo
+from lab.panel import ayuda, bitacora, data, estrategias, examenes, laboratorio, vivo
 from lab.runner import DATABASES, DEMO_DAYS, run_replay
 
 st.set_page_config(page_title="Laboratorio de trading", page_icon=":material/candlestick_chart:", layout="wide")
@@ -37,6 +37,7 @@ if modes:
         st.Page(examenes.page, title="Exámenes", icon=":material/fact_check:", url_path="examenes"),
         st.Page(laboratorio.page, title="Laboratorio", icon=":material/science:", url_path="laboratorio"),
         st.Page(bitacora.page, title="Bitácora", icon=":material/list_alt:", url_path="bitacora"),
+        st.Page(ayuda.page, title="Cómo funciona", icon=":material/help:", url_path="ayuda"),
     ]
     st.navigation(pages, position="top").run()
 else:

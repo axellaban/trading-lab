@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 import streamlit as st
 
-from ..config import RESULTS, Config
+from ..config import RESULTS, Config, is_etf
 from ..engine import PROBE
 from ..indicators import resample
 from ..risk import net_result
@@ -22,6 +22,7 @@ from ..strategies import BY_KEY, STRATEGIES, Strategy, retired
 from ..text import when
 
 MODES = {"paper": "Alpaca Paper", "simulado": "Simulado", "demo": "Demo (historia)"}
+WAITS_BTC = "Espera que suba BTC"
 ALIVE = timedelta(seconds=90)  # sin latido por más tiempo que esto, el bot se cayó
 
 
@@ -63,6 +64,7 @@ class Status:
     started: datetime | None
     snapshot: str  # cambia cada vez que el bot guarda el valor de las cuentas
     pending: tuple[str, ...]  # pedidos del tablero que el bot todavía no cumplió
+    beat: datetime | None  # la última vez que el bot miró el mercado
     exchange: str  # "abierta", "cerrada" o vacío si el bot no mira la bolsa
     exchange_until: datetime | None  # cuándo cierra (o abre)
 
@@ -86,6 +88,7 @@ def status(db: sqlite3.Connection, mode: str) -> Status:
         started=parse(kv["inicio"]) if "inicio" in kv else None,
         snapshot=kv.get("foto", ""),
         pending=tuple(r["name"] for r in db.execute("SELECT name FROM commands WHERE done_at IS NULL ORDER BY id")),
+        beat=beat,
         exchange=exchange,
         exchange_until=parse(until) if until else None,
     )
@@ -178,7 +181,7 @@ def accounts(db: sqlite3.Connection, mode: str, state: Status, cfg: Config) -> p
             return "En pausa"
         if s.market == "bolsa" and state.exchange == "cerrada":
             return "Bolsa cerrada"
-        return "Frenada: BTC en baja" if s.key in waiting else "Buscando entrada"
+        return WAITS_BTC if s.key in waiting else "Buscando entrada"
 
     rows = []
     for s in (*STRATEGIES, *gone):
@@ -246,10 +249,55 @@ def bars(db: sqlite3.Connection, symbol: str) -> pd.DataFrame:
     return df.drop(columns="symbol").set_index("at")
 
 
-def events(db: sqlite3.Connection, levels: list[str], strategy: str | None, limit: int = 500) -> pd.DataFrame:
+def events(db: sqlite3.Connection, levels: list[str], strategy: str | None, limit: int = 500, cuts: bool = True) -> pd.DataFrame:
+    """Lo que anotó el bot, de lo más nuevo a lo más viejo. Con `cuts=False`, sin los cortes de conexión (ver `connection`)."""
     marks = ", ".join("?" * len(levels))
-    sql = f"SELECT * FROM events WHERE level IN ({marks}) AND (? IS NULL OR strategy = ?) ORDER BY id DESC LIMIT ?"
-    return pd.DataFrame([dict(e) for e in db.execute(sql, (*levels, strategy, strategy, limit))])
+    skip = "" if cuts else f"AND NOT {CUT}"
+    sql = f"SELECT * FROM events WHERE level IN ({marks}) AND (? IS NULL OR strategy = ?) {skip} ORDER BY id DESC LIMIT ?"
+    rows = [dict(e) for e in db.execute(sql, (*levels, strategy, strategy, limit))]
+    for row in rows:  # "real" por estar en Alpaca, pero se lee como si fuera plata de verdad
+        row["text"] = row["text"].replace("No pude revisar la cuenta real:", "No pude revisar la cuenta de Alpaca Paper:")
+    return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------------------ conexión con Alpaca
+
+# Cortes que se arreglan reintentando. Los que afectan una orden, un stop o una compra puntual no entran: esos se muestran siempre.
+CUT = """(text LIKE 'No pude revisar %: sin conexión con Alpaca (%' AND (
+    text LIKE 'No pude revisar los precios de %' OR text LIKE 'No pude revisar las velas de %' OR text LIKE 'No pude revisar la cuenta real:%'))"""
+QUIET = timedelta(minutes=16)  # un problema que sigue se vuelve a anotar antes: cada 10 minutos, y la cuenta se mira cada 5
+
+
+@dataclass(frozen=True)
+class Connection:
+    last: datetime  # el último corte anotado
+    state: str  # "bien", "reintentando" o "mal" (hace rato que no anda)
+
+
+def connection(db: sqlite3.Connection, state: Status) -> Connection | None:
+    """Cómo quedó la conexión después de los cortes de las últimas 24 horas. None si no hubo."""
+    cuts: dict[str, list[datetime]] = {}
+    for e in db.execute(f"SELECT at, text FROM events WHERE {CUT} AND at >= ? ORDER BY id", (iso(state.now - timedelta(hours=24)),)):
+        cuts.setdefault(e["text"].partition(": ")[0], []).append(parse(e["at"]))
+    if not cuts:
+        return None
+    seen = {True: [], False: []}  # cuándo es el último precio de los ETF (True) y de las monedas (False)
+    for q in db.execute("SELECT symbol, at FROM quotes"):
+        seen[is_etf(q["symbol"])].append(parse(q["at"]))
+
+    def how(what: str, times: list[datetime]) -> str:
+        etf = what.endswith("la bolsa")
+        silence = state.now - times[-1]
+        if "los precios de" in what and (not etf or state.exchange == "abierta"):  # se comprueba: ¿llegó un precio después del corte?
+            if any(at > times[-1] for at in seen[etf]):
+                return "bien"
+            return "mal" if silence > timedelta(minutes=1) else "reintentando"
+        if silence > QUIET:
+            return "bien"
+        return "mal" if len(times) > 1 and times[-1] - times[-2] <= QUIET else "reintentando"
+
+    states = {how(what, times) for what, times in cuts.items()}
+    return Connection(max(t[-1] for t in cuts.values()), next(s for s in ("mal", "reintentando", "bien") if s in states))
 
 
 # ------------------------------------------------------------------ backtests guardados

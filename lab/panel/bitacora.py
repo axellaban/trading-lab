@@ -6,7 +6,6 @@ import streamlit as st
 
 from ..strategies import STRATEGIES
 from . import data, look
-from .vivo import demo_notice
 
 LEVELS = {"compra": "Compras", "venta": "Ventas", "aviso": "Avisos", "error": "Errores", "info": "Encendido y apagado"}
 ICONS = {"compra": "▲ Compra", "venta": "▼ Venta", "aviso": "● Aviso", "error": "✖ Error", "info": "Bot"}
@@ -14,7 +13,8 @@ ICONS = {"compra": "▲ Compra", "venta": "▼ Venta", "aviso": "● Aviso", "er
 
 def page() -> None:
     mode = st.session_state["mode"]
-    demo_notice(mode)
+    look.heading("Bitácora", "Todo lo que hizo el bot y por qué, de lo más nuevo a lo más viejo.")
+    look.demo_notice(mode)
     a, b = st.columns([3, 1])
     levels = a.pills("Mostrar", list(LEVELS), default=list(LEVELS), format_func=LEVELS.get, selection_mode="multi")
     strategy = b.selectbox("Estrategia", [None, *STRATEGIES], format_func=lambda s: s.name if s else "Todas")
@@ -32,6 +32,6 @@ def _events(mode: str, levels: list[str], strategy: str | None) -> None:
     events["at"] = [f"{look.local(t):%d/%m/%y %H:%M:%S}" for t in events["at"]]
     events["level"] = events["level"].map(ICONS)
     shown = events[["at", "level", "text"]].set_axis(["Hora", "Tipo", "Qué pasó"], axis=1)
-    st.dataframe(shown, hide_index=True, height=600, column_config={"Hora": st.column_config.Column(width=130), "Tipo": st.column_config.Column(width=90)})
+    st.dataframe(shown, hide_index=True, height=600 if len(shown) > 16 else "content", column_config={"Hora": st.column_config.Column(width=130), "Tipo": st.column_config.Column(width=90)})
     if len(events) == 500:
         st.caption("Se muestran los últimos 500.")

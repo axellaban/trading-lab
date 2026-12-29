@@ -77,8 +77,9 @@ def page() -> None:
         st.info(f"No hay resultados guardados. Corré: `{COMMAND} backtest --guardar`")
         return
     summary, trades, values = data.exams(changed)
-    _report_card(summary)
+    look.heading("Exámenes", "Cómo le fue a cada estrategia con precios del pasado, costos incluidos.")
     st.warning(bottom_line(summary), icon=":material/gavel:")
+    _report_card(summary)
 
     st.subheader("Período por período")
     periods = summary["periodos"]

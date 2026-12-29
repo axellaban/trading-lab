@@ -340,3 +340,146 @@ def test_bot_apagado_no_ofrece_botones(prendido):
 def test_el_tablero_no_puede_tocar_el_libro(demo):
     with data.ledger("demo") as db, pytest.raises(sqlite3.OperationalError, match="readonly"):
         db.execute("DELETE FROM positions")
+
+
+@pytest.fixture
+def cripto(libros, monkeypatch):
+    """Un bot prendido solo con las de cripto: no necesita los precios de bolsa."""
+    monkeypatch.setattr(runner, "available", lambda cfg: cfg.symbols)
+    runner.run_replay(load_config(), libros["paper"], days=30, end=END).close()
+    store = Store(libros["paper"])
+    store.set("latido", iso(utcnow()))
+    store.set("prendido", "1")
+    yield store
+    store.close()
+
+
+def test_dice_que_esta_haciendo_el_bot(cripto):
+    """Lo primero que se lee cambia con el estado del bot, y no se contradice con las cuentas."""
+
+    def dice() -> str:
+        at = abrir("vivo", "paper")
+        return " ".join(x.value for x in (*at.markdown, *at.warning))
+
+    abiertas = len(cripto.live())
+    assert abiertas and "está mirando el mercado" in dice() and f"Tiene {abiertas} compra" in dice()
+    cripto.set("pausado", "1")
+    assert "en pausa" in dice() and "está mirando el mercado" not in dice()
+    cripto.set("prendido", "0")
+    assert "El bot está apagado" in dice() and f"{COMMAND} bot" in dice()
+
+
+def test_vender_todo_dice_que_se_vende(cripto):
+    def confirmar() -> tuple[str, list[str]]:
+        at = AppTest.from_file(str(ROOT / "tablero.py"), default_timeout=60).run()
+        next(b for b in at.button if b.label == "Vender todo y pausar").click().run()
+        assert not at.exception, at.exception[0].value
+        return " ".join(m.value for m in at.markdown), [b.label for b in at.button]
+
+    texto, botones = confirmar()
+    assert f"**{len(cripto.live())} compra" in texto and "Sí, vender todo" in botones
+    for p in cripto.live():
+        cripto.update("positions", p["id"], status="cancelada")
+    texto, botones = confirmar()
+    assert "no hay nada comprado" in texto and "Sí, pausar" in botones and "Sí, vender todo" not in botones
+
+
+def test_que_le_falta_para_comprar():
+    def fila(activo: str, *cumple: bool) -> dict:
+        return {"Activo": activo, "Cumple": sum(cumple), "checks": [{"que": f"regla {i}", "ok": ok} for i, ok in enumerate(cumple, 1)]}
+
+    assert estrategias.closest(pd.DataFrame()) == ""
+    una = estrategias.closest(pd.DataFrame([fila("BTC/USD", True, False), fila("ETH/USD", False, False)]))
+    assert una == "El más cerca de una compra es BTC/USD: cumple 1 de 2 condiciones. Le falta: regla 2."
+    varias = estrategias.closest(pd.DataFrame([fila("BTC/USD", True, False), fila("ETH/USD", False, True)]))
+    assert varias == "Los más cerca de una compra son BTC/USD y ETH/USD: cumplen 1 de 2 condiciones."
+    assert estrategias.closest(pd.DataFrame([fila("BTC/USD", True, True)])) == "BTC/USD cumple todas las condiciones."
+
+
+def test_estrategias_abre_en_la_elegida(cripto):
+    """El botón de "En vivo" deja elegida la estrategia."""
+
+    def app():
+        import streamlit as st
+
+        from lab.panel import estrategias
+        from lab.strategies import BY_KEY
+
+        st.session_state["mode"] = "paper"
+        st.session_state.setdefault("estrategia", BY_KEY["panico_dia"])
+        estrategias.page()
+
+    at = AppTest.from_function(app, default_timeout=60).run()
+    assert not at.exception, at.exception[0].value
+    assert at.selectbox[0].value.key == "panico_dia" and BY_KEY["panico_dia"].idea in [m.value for m in at.markdown]
+
+
+def test_la_ayuda_explica_las_palabras(libros):
+    at = abrir("ayuda")
+    texto = " ".join(m.value for m in at.markdown)
+    assert all(f"**{palabra}:**" in texto for palabra in ("ATR", "EMA", "ETF", "Stop"))
+
+
+PRECIOS = "No pude revisar los precios de cripto: sin conexión con Alpaca (ReadTimeout). Reintento solo."
+CUENTA = "No pude revisar la cuenta real: sin conexión con Alpaca (ReadTimeout). Reintento solo."
+
+
+def test_los_cortes_se_resumen(cripto):
+    """No tapan las compras y ventas, y solo se dice que se recuperó cuando se puede comprobar."""
+
+    def precio_de_hace(**hace) -> None:
+        cripto.db.execute("UPDATE quotes SET at = ?", (iso(utcnow() - timedelta(**hace)),))
+
+    def estado() -> str | None:
+        with data.ledger("paper") as db:
+            link = data.connection(db, data.status(db, "paper"))
+        return link and link.state
+
+    def dice() -> tuple[str, str, str]:
+        at = abrir("vivo", "paper")
+        return " ".join(at.dataframe[-1].value["Qué pasó"]), " ".join(c.value for c in at.caption), " ".join(w.value for w in at.warning)
+
+    assert estado() is None and "cortes" not in dice()[1]
+    cripto.log(utcnow() - timedelta(minutes=5), "aviso", PRECIOS)
+
+    precio_de_hace(minutes=6)  # el último precio es de antes del corte
+    movimientos, notas, alertas = dice()
+    assert estado() == "mal" and "Alpaca no está contestando" in alertas and "Todavía no se recuperó" in notas
+    precio_de_hace(seconds=5)
+    movimientos, notas, alertas = dice()
+    assert estado() == "bien" and "Ya se recuperó" in notas and not alertas
+    assert "sin conexión" not in movimientos and ("compró" in movimientos or "vendió" in movimientos)
+
+    cripto.log(utcnow() - timedelta(seconds=5), "aviso", PRECIOS)
+    precio_de_hace(seconds=20)
+    assert estado() == "reintentando"  # recién se cortó: todavía no es para asustarse
+
+
+def test_un_corte_sin_precios_espera_a_que_no_se_repita(cripto):
+    """La cuenta se mira cada 5 minutos y se anota cada 10: que lleguen precios no prueba que ande."""
+
+    def estado() -> str:
+        with data.ledger("paper") as db:
+            return data.connection(db, data.status(db, "paper")).state
+
+    cripto.db.execute("UPDATE quotes SET at = ?", (iso(utcnow()),))
+    cripto.log(utcnow() - timedelta(minutes=40), "aviso", CUENTA)
+    assert estado() == "bien"
+    cripto.log(utcnow() - timedelta(minutes=14), "aviso", CUENTA)
+    assert estado() == "reintentando"  # no tiene que ver con el de antes, pero todavía no se sabe
+    cripto.log(utcnow() - timedelta(minutes=3), "aviso", CUENTA)
+    assert estado() == "mal"  # se repitió: no se arregló con el primer reintento
+
+
+def test_los_problemas_serios_siguen_a_la_vista(cripto):
+    """Un corte que frena una venta, o unas claves mal puestas, no se esconden en el resumen."""
+    serios = [
+        "No pude revisar BTC/USD de Pánico del día: sin conexión con Alpaca (ReadTimeout). Reintento solo.",
+        "No pude revisar los precios de cripto: Alpaca no reconoce las claves. Revisá el archivo .env.. Reintento solo.",
+    ]
+    for texto in (*serios, CUENTA):
+        cripto.log(utcnow(), "error", texto)
+    movimientos = list(abrir("vivo", "paper").dataframe[-1].value["Qué pasó"])
+    assert movimientos[:2] == serios[::-1]
+    bitacora = list(abrir("bitacora", "paper").dataframe[0].value["Qué pasó"])
+    assert bitacora[0].startswith("No pude revisar la cuenta de Alpaca Paper: sin conexión")

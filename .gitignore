@@ -20,3 +20,8 @@ historial/*
 .DS_Store
 .vscode/
 .idea/
+
+# Accesos directos que crea Streamlit al instalarse
+.agents/
+.claude/skills/
+.claude/.cc-writes/
